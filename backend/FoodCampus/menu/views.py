@@ -14,16 +14,32 @@ def menu_list_create(request):
 
     if request.method == 'GET':
         shop_id = request.query_params.get('shop_id')
+        is_owner = getattr(request.user, 'role', '') == 'SHOPKEEPER'
+
         if shop_id:
             menuitems = MenuItem.objects.select_related('shop').prefetch_related('reviews', 'reviews__user').filter(shop_id=shop_id)
+            if is_owner:
+                menuitems = menuitems.filter(shop__owner=request.user)
         else:
-            menuitems = MenuItem.objects.select_related('shop').prefetch_related('reviews', 'reviews__user').all()
+            if is_owner:
+                menuitems = MenuItem.objects.select_related('shop').prefetch_related('reviews', 'reviews__user').filter(shop__owner=request.user)
+            else:
+                menuitems = MenuItem.objects.select_related('shop').prefetch_related('reviews', 'reviews__user').all()
+        
         serializer = MenuItemSerializer(menuitems, many=True)
         return Response(serializer.data)
 
     elif request.method == 'POST':
-        if not (request.user.is_staff or request.user.is_superuser or getattr(request.user, 'role', '') == 'ADMIN'):
-            return Response({"error": "Only admins can create menu items"}, status=status.HTTP_403_FORBIDDEN)
+        is_admin = request.user.is_staff or request.user.is_superuser or getattr(request.user, 'role', '') == 'ADMIN'
+        shop_id_form = request.data.get('shop')
+        try:
+            shop = Shop.objects.get(id=shop_id_form)
+            is_owner = getattr(request.user, 'role', '') == 'SHOPKEEPER' and getattr(shop, 'owner_id', None) == request.user.id
+        except Shop.DoesNotExist:
+            is_owner = False
+
+        if not (is_admin or is_owner):
+            return Response({"error": "Only admins or the shop owner can create menu items"}, status=status.HTTP_403_FORBIDDEN)
             
         serializer = MenuItemSerializer(data=request.data)
         if serializer.is_valid():
@@ -45,8 +61,11 @@ def menu_detail(request, id):
         serializer = MenuItemSerializer(menuitem)
         return Response(serializer.data)
 
-    if not (request.user.is_staff or request.user.is_superuser or getattr(request.user, 'role', '') == 'ADMIN'):
-        return Response({"error": "Only admins can modify menu items"}, status=status.HTTP_403_FORBIDDEN)
+    is_admin = request.user.is_staff or request.user.is_superuser or getattr(request.user, 'role', '') == 'ADMIN'
+    is_owner = getattr(request.user, 'role', '') == 'SHOPKEEPER' and getattr(menuitem.shop, 'owner_id', None) == request.user.id
+
+    if not (is_admin or is_owner):
+        return Response({"error": "Only admins or the shop owner can modify menu items"}, status=status.HTTP_403_FORBIDDEN)
 
     if request.method in ['PUT', 'PATCH']:
         serializer = MenuItemSerializer(menuitem, data=request.data, partial=(request.method == 'PATCH'))

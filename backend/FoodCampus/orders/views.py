@@ -12,6 +12,8 @@ def order_list_create(request):
     if request.method == 'GET':
         if getattr(request.user, 'role', '') == 'ADMIN' or request.user.is_staff or request.user.is_superuser:
             orders = Order.objects.prefetch_related('items', 'items__menu_item').select_related('shop', 'user').all()
+        elif getattr(request.user, 'role', '') == 'SHOPKEEPER':
+            orders = Order.objects.prefetch_related('items', 'items__menu_item').select_related('shop', 'user').filter(shop__owner=request.user)
         else:
             orders = Order.objects.prefetch_related('items', 'items__menu_item').select_related('shop', 'user').filter(user=request.user)
             
@@ -52,7 +54,8 @@ def order_detail(request, id):
         
     # Check permissions
     is_admin = getattr(request.user, 'role', '') == 'ADMIN' or request.user.is_staff or request.user.is_superuser
-    if not is_admin and order.user != request.user:
+    is_owner = getattr(request.user, 'role', '') == 'SHOPKEEPER' and order.shop.owner == request.user
+    if not is_admin and not is_owner and order.user != request.user:
         return Response({"error": "You do not have permission to access this order"}, status=status.HTTP_403_FORBIDDEN)
 
     if request.method == 'GET':
@@ -86,8 +89,10 @@ def update_order_status(request, id):
         return Response({"error": "Order not found"}, status=404)
         
     is_admin = getattr(request.user, 'role', '') == 'ADMIN' or request.user.is_staff or request.user.is_superuser
-    if not is_admin:
-         return Response({"error": "Only admins can update order status"}, status=status.HTTP_403_FORBIDDEN)
+    is_owner = getattr(request.user, 'role', '') == 'SHOPKEEPER' and order.shop.owner == request.user
+    
+    if not (is_admin or is_owner):
+         return Response({"error": "Only admins or the shop owner can update order status"}, status=status.HTTP_403_FORBIDDEN)
     
     status_value = request.data.get('status')
     if status_value not in dict(Order.STATUS_CHOICES):

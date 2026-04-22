@@ -11,10 +11,14 @@ def shop_list_create(request):
     if request.method == 'GET':
         # Filter by foodcourt if provided
         foodcourt_id = request.query_params.get('foodcourt')
+        shops = Shop.objects.all()
+
         if foodcourt_id:
-            shops = Shop.objects.filter(foodcourt_id=foodcourt_id)
-        else:
-            shops = Shop.objects.all()
+            shops = shops.filter(foodcourt_id=foodcourt_id)
+
+        is_owner = getattr(request.user, 'role', '') == 'SHOPKEEPER'
+        if is_owner:
+            shops = shops.filter(owner=request.user)
             
         serializer = ShopSerializer(shops, many=True)
         return Response(serializer.data)
@@ -60,9 +64,12 @@ def shop_detail(request, id):
             status=status.HTTP_401_UNAUTHORIZED
         )
     
-    if not (request.user.is_staff or request.user.is_superuser or getattr(request.user, 'role', '') == 'ADMIN'):
+    is_admin = request.user.is_staff or request.user.is_superuser or getattr(request.user, 'role', '') == 'ADMIN'
+    is_owner = getattr(request.user, 'role', '') == 'SHOPKEEPER' and getattr(shop, 'owner_id', None) == request.user.id
+
+    if not (is_admin or is_owner):
         return Response(
-            {"error": "Only admins can modify shops"},
+            {"error": "Only admins or the shop owner can modify shops"},
             status=status.HTTP_403_FORBIDDEN
         )
 
@@ -97,13 +104,16 @@ def get_shop_reviews(request, id):
 def toggle_shop_status(request, id):
     """Toggle shop open/closed status"""
     # Allow is_staff, is_superuser, OR role=ADMIN
-    if not (request.user.is_staff or request.user.is_superuser or getattr(request.user, 'role', '') == 'ADMIN'):
-        return Response({"error": "Admin privileges required"}, status=403)
-
     try:
         shop = Shop.objects.get(id=id)
     except Shop.DoesNotExist:
         return Response({"error": "Shop not found"}, status=404)
+
+    is_admin = request.user.is_staff or request.user.is_superuser or getattr(request.user, 'role', '') == 'ADMIN'
+    is_owner = getattr(request.user, 'role', '') == 'SHOPKEEPER' and getattr(shop, 'owner_id', None) == request.user.id
+
+    if not (is_admin or is_owner):
+        return Response({"error": "Admin or owner privileges required"}, status=403)
 
     # Accept both 'is_closed' (from frontend) and 'is_manually_closed' field names
     if 'is_closed' in request.data:

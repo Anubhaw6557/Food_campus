@@ -4,11 +4,11 @@ from django.db import models
 
 class CustomUser(AbstractUser):
     email = models.EmailField(unique=True)
-    
     ROLE_CHOICES = (
         ('STUDENT', 'Student'),
         ('DELIVERY_AGENT', 'Delivery Agent'),
         ('ADMIN', 'Admin'),
+        ('SHOPKEEPER', 'Shopkeeper'),
     )
     
     role = models.CharField(

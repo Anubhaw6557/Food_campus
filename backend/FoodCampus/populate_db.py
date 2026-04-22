@@ -7,12 +7,31 @@ from decimal import Decimal
 os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'FoodCampus.settings')
 django.setup()
 
+from django.contrib.auth import get_user_model
 from foodcourts.models import FoodCourt
 from shops.models import Shop
 from menu.models import MenuItem
 
 def populate():
     print("Starting population script...")
+    CustomUser = get_user_model()
+
+    print("Creating user credentials...")
+    admin_user, created = CustomUser.objects.get_or_create(username='admin', defaults={'email': 'admin@demo.com', 'role': 'ADMIN'})
+    if created: admin_user.set_password('admin123'); admin_user.is_staff=True; admin_user.is_superuser=True; admin_user.save()
+
+    stu_user, created = CustomUser.objects.get_or_create(username='student', defaults={'email': 'student@demo.com', 'role': 'STUDENT'})
+    if created: stu_user.set_password('student123'); stu_user.save()
+
+    agent_user, created = CustomUser.objects.get_or_create(username='agent', defaults={'email': 'agent@demo.com', 'role': 'DELIVERY_AGENT'})
+    if created: agent_user.set_password('agent123'); agent_user.save()
+
+    vendor_user, created = CustomUser.objects.get_or_create(username='vendor', defaults={'email': 'vendor@demo.com', 'role': 'SHOPKEEPER', 'first_name': 'Demo', 'last_name': 'Vendor'})
+    if created: vendor_user.set_password('vendor123'); vendor_user.save()
+
+    # If already existed, fetch vendor
+    if not created:
+        vendor_user = CustomUser.objects.get(username='vendor')
 
     # 1. Create Food Courts
     food_courts_data = [
@@ -61,8 +80,12 @@ def populate():
                 "closing_time": "22:00:00",
                 "latitude": Decimal(str(s_data["lat"])),
                 "longitude": Decimal(str(s_data["lng"])),
+                "owner": vendor_user,
             }
         )
+        if not created and not shop.owner:
+            shop.owner = vendor_user
+            shop.save()
         shops.append(shop)
         if created:
             print(f"Created Shop: {s_data['name']}")

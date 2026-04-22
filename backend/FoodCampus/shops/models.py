@@ -1,12 +1,23 @@
 from django.db import models
 from django.utils import timezone
 from datetime import time
+from django.conf import settings
 
 class Shop(models.Model):
     """
     Shop inside a food court with open/close logic
     Example: Chai Stall, Maggi Corner
     """
+    
+    owner = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='shops_owned',
+        limit_choices_to={'role': 'SHOPKEEPER'},
+        help_text="The shopkeeper who owns this shop"
+    )
     
     name = models.CharField(
         max_length=200,
