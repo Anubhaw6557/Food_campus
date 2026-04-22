@@ -1,0 +1,10 @@
+Django
+djangorestframework
+djangorestframework-simplejwt
+django-cors-headers
+django-filter
+channels
+dj-database-url
+python-dotenv
+Pillow
+razorpay
