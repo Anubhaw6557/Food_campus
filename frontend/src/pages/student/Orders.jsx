@@ -4,25 +4,119 @@ import { motion, AnimatePresence } from 'framer-motion'
 import { format } from 'date-fns'
 import {
   Package, Clock, CheckCircle2, XCircle, ArrowRight,
-  RefreshCw, Utensils, AlertCircle
+  RefreshCw, Utensils, AlertCircle, Star, ChevronDown
 } from 'lucide-react'
 import { useOrders } from '../../hooks/useOrders'
+import { useCreateReview } from '../../hooks/useReviews'
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
 const STATUS_CONFIG = {
-  'PLACED': { color: 'text-warning-light bg-warning/20 border-warning/30', icon: Clock, label: 'Placed' },
-  'PENDING': { color: 'text-warning-light bg-warning/20 border-warning/30', icon: Clock, label: 'Pending' },
-  'ACCEPTED': { color: 'text-info-light bg-info/20 border-info/30', icon: CheckCircle2, label: 'Preparing' },
-  'PREPARING': { color: 'text-info-light bg-info/20 border-info/30', icon: Utensils, label: 'Cooking' },
-  'READY': { color: 'text-primary-light bg-primary/20 border-primary/30', icon: Package, label: 'Ready for Pickup' },
-  'PICKED': { color: 'text-primary-light bg-primary/20 border-primary/30', icon: Package, label: 'Picked Up' },
+  'PLACED':           { color: 'text-warning-light bg-warning/20 border-warning/30', icon: Clock, label: 'Placed' },
+  'PENDING':          { color: 'text-warning-light bg-warning/20 border-warning/30', icon: Clock, label: 'Pending' },
+  'ACCEPTED':         { color: 'text-info-light bg-info/20 border-info/30', icon: CheckCircle2, label: 'Accepted' },
+  'PREPARING':        { color: 'text-info-light bg-info/20 border-info/30', icon: Utensils, label: 'Cooking' },
+  'READY':            { color: 'text-primary-light bg-primary/20 border-primary/30', icon: Package, label: 'Ready for Pickup' },
+  'PICKED':           { color: 'text-primary-light bg-primary/20 border-primary/30', icon: Package, label: 'Picked Up' },
   'OUT_FOR_DELIVERY': { color: 'text-primary-light bg-primary/20 border-primary/30', icon: ArrowRight, label: 'On the Way' },
-  'DELIVERED': { color: 'text-success-light bg-success/20 border-success/30', icon: CheckCircle2, label: 'Delivered' },
-  'CANCELLED': { color: 'text-danger-light bg-danger/20 border-danger/30', icon: XCircle, label: 'Cancelled' },
+  'DELIVERED':        { color: 'text-success-light bg-success/20 border-success/30', icon: CheckCircle2, label: 'Delivered' },
+  'CANCELLED':        { color: 'text-danger-light bg-danger/20 border-danger/30', icon: XCircle, label: 'Cancelled' },
 }
 
-// ─── Helpers ──────────────────────────────────────────────────────────────────
+// ─── Inline Review Widget ──────────────────────────────────────────────────────
+
+function ReviewWidget({ order }) {
+  const { mutate: submitReview, isPending } = useCreateReview()
+  const [open, setOpen] = useState(false)
+  const [rating, setRating] = useState(5)
+  const [hovered, setHovered] = useState(0)
+  const [comment, setComment] = useState('')
+  const [done, setDone] = useState(false)
+
+  if (order.status !== 'DELIVERED') return null
+
+  if (done) {
+    return (
+      <div className="mt-3 flex items-center gap-2 text-success text-sm font-semibold">
+        <CheckCircle2 className="w-4 h-4" /> Review submitted — thanks!
+      </div>
+    )
+  }
+
+  return (
+    <div className="mt-3">
+      <button
+        onClick={() => setOpen(o => !o)}
+        className="flex items-center gap-1.5 text-sm font-semibold text-warning hover:text-warning-light transition-colors"
+      >
+        <Star className="w-4 h-4 fill-warning" />
+        Rate this order
+        <ChevronDown className={`w-4 h-4 transition-transform ${open ? 'rotate-180' : ''}`} />
+      </button>
+
+      <AnimatePresence>
+        {open && (
+          <motion.div
+            initial={{ opacity: 0, height: 0 }}
+            animate={{ opacity: 1, height: 'auto' }}
+            exit={{ opacity: 0, height: 0 }}
+            className="overflow-hidden"
+          >
+            <div className="pt-3 space-y-3">
+              {/* Stars */}
+              <div className="flex gap-1 items-center">
+                {[1, 2, 3, 4, 5].map(star => (
+                  <button
+                    key={star}
+                    type="button"
+                    onClick={() => setRating(star)}
+                    onMouseEnter={() => setHovered(star)}
+                    onMouseLeave={() => setHovered(0)}
+                    className="transition-transform hover:scale-110"
+                  >
+                    <Star
+                      className={`w-7 h-7 transition-colors ${
+                        (hovered || rating) >= star ? 'fill-warning text-warning' : 'text-text-muted'
+                      }`}
+                    />
+                  </button>
+                ))}
+                <span className="ml-2 text-xs font-bold text-text-secondary">
+                  {['', 'Poor', 'Fair', 'Good', 'Great', 'Excellent!'][hovered || rating]}
+                </span>
+              </div>
+
+              {/* Comment */}
+              <textarea
+                value={comment}
+                onChange={e => setComment(e.target.value)}
+                placeholder="Write a quick review… (optional)"
+                className="input-field w-full h-16 resize-none text-sm"
+              />
+
+              <button
+                disabled={isPending}
+                onClick={() => {
+                  if (!order.shop) return
+                  submitReview(
+                    { shop_id: order.shop, rating, comment },
+                    { onSuccess: () => { setDone(true); setOpen(false) } }
+                  )
+                }}
+                className="btn-primary text-sm py-2 px-5 shadow-glow flex items-center gap-1.5"
+              >
+                <Star className="w-3.5 h-3.5" />
+                {isPending ? 'Submitting…' : 'Submit Review'}
+              </button>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  )
+}
+
+// ─── Skeletons & Empty State ───────────────────────────────────────────────────
 
 function OrderSkeleton() {
   return (
@@ -49,7 +143,6 @@ function EmptyState({ isPast }) {
           : "You don't have any food on the way right now. Time to explore!"
         }
       </p>
-
       {!isPast && (
         <Link to="/food-courts" className="btn-primary shadow-glow">
           Order Now
@@ -59,15 +152,15 @@ function EmptyState({ isPast }) {
   )
 }
 
+// ─── Main Component ───────────────────────────────────────────────────────────
+
 export default function Orders() {
   const { data: orders, isLoading, isError, refetch } = useOrders()
-
-  const [activeTab, setActiveTab] = useState('ACTIVE') // 'ACTIVE' | 'PAST'
+  const [activeTab, setActiveTab] = useState('ACTIVE')
 
   const { activeOrders, pastOrders } = useMemo(() => {
     if (!orders) return { activeOrders: [], pastOrders: [] }
 
-    // Filter logic based on expected status mappings
     const active = orders.filter(o =>
       ['PLACED', 'PENDING', 'ACCEPTED', 'PREPARING', 'READY', 'PICKED', 'OUT_FOR_DELIVERY'].includes(o.status)
     ).sort((a, b) => new Date(b.created_at) - new Date(a.created_at))
@@ -158,41 +251,48 @@ export default function Orders() {
                     </div>
 
                     {/* Card Body */}
-                    <div className="p-5 flex flex-col md:flex-row gap-5 md:items-center justify-between">
+                    <div className="p-5">
+                      <div className="flex flex-col md:flex-row gap-5 md:items-start justify-between">
 
-                      {/* Shop & Items Summary */}
-                      <div className="flex-1">
-                        <h3 className="text-lg font-display font-bold text-text-primary mb-1">{order.shop?.name || 'Campus Kitchen'}</h3>
-                        <p className="text-sm text-text-secondary leading-relaxed line-clamp-2">
-                          {order.items?.length || 0} items • {order.items?.map(i => i.menu_item_name).join(', ')}
-                        </p>
+                        {/* Shop & Items Summary */}
+                        <div className="flex-1">
+                          <h3 className="text-lg font-display font-bold text-text-primary mb-1">
+                            {order.shop_name || order.shop?.name || 'Campus Kitchen'}
+                          </h3>
+                          <p className="text-sm text-text-secondary leading-relaxed line-clamp-2">
+                            {order.items?.length || 0} items • {order.items?.map(i => i.menu_item_details?.name || i.menu_item_name).join(', ')}
+                          </p>
+
+                          {/* ── Inline Review Widget (Past / Delivered only) ── */}
+                          {activeTab === 'PAST' && <ReviewWidget order={order} />}
+                        </div>
+
+                        {/* Total & Action */}
+                        <div className="flex items-center justify-between md:flex-col md:items-end gap-3 shrink-0">
+                          <span className="text-xl font-mono font-bold text-primary">₹{order.total_price || order.total_amount || '—'}</span>
+
+                          {order.status === 'CANCELLED' ? (
+                            <button disabled className="bg-danger/10 border border-danger/30 text-danger-light py-2 px-6 rounded-lg text-sm font-bold uppercase tracking-wider cursor-not-allowed opacity-70">
+                              Cancelled
+                            </button>
+                          ) : activeTab === 'ACTIVE' ? (
+                            <Link
+                              to={`/orders/${order.id}/track`}
+                              className="btn-primary py-2 px-6 shadow-glow text-sm"
+                            >
+                              Track Live
+                            </Link>
+                          ) : (
+                            <Link
+                              to={`/orders/${order.id}/track`}
+                              className="flex items-center gap-2 bg-bg-elevated hover:bg-bg-surface border border-border px-4 py-2 rounded-lg text-sm font-semibold transition-colors"
+                            >
+                              View Details
+                            </Link>
+                          )}
+                        </div>
+
                       </div>
-
-                      {/* Total & Action */}
-                      <div className="flex items-center justify-between md:flex-col md:items-end gap-3 shrink-0">
-                        <span className="text-xl font-mono font-bold text-primary">₹{order.total_price || order.total_amount || '—'}</span>
-
-                        {order.status === 'CANCELLED' ? (
-                          <button disabled className="bg-danger/10 border border-danger/30 text-danger-light py-2 px-6 rounded-lg text-sm font-bold uppercase tracking-wider cursor-not-allowed opacity-70">
-                            Cancelled
-                          </button>
-                        ) : activeTab === 'ACTIVE' ? (
-                          <Link
-                            to={`/orders/${order.id}/track`}
-                            className="btn-primary py-2 px-6 shadow-glow text-sm"
-                          >
-                            Track Live
-                          </Link>
-                        ) : (
-                          <button
-                            className="flex items-center gap-2 bg-bg-elevated hover:bg-bg-surface border border-border px-4 py-2 rounded-lg text-sm font-semibold transition-colors"
-                            onClick={() => alert('Reorder logic linking to cart...')}
-                          >
-                            <RefreshCw className="w-4 h-4 text-primary" /> Reorder
-                          </button>
-                        )}
-                      </div>
-
                     </div>
                   </motion.div>
                 )

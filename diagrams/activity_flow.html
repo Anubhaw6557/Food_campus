@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Activity Flow Diagram — Campus Food Delivery</title>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap');
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: #0d0f1a;
+    color: #e2e8f0;
+    font-family: 'Inter', sans-serif;
+    min-height: 100vh;
+    padding: 32px 40px 48px;
+  }
+
+  .header { text-align: center; margin-bottom: 32px; }
+  .header h1 {
+    font-size: 2rem;
+    font-weight: 800;
+    background: linear-gradient(135deg, #38bdf8, #818cf8, #f472b6);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    letter-spacing: -0.5px;
+  }
+  .header p {
+    margin-top: 6px;
+    color: #64748b;
+    font-size: 0.875rem;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+
+  .legend {
+    display: flex;
+    gap: 20px;
+    justify-content: center;
+    margin-bottom: 28px;
+    flex-wrap: wrap;
+  }
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: #94a3b8;
+    padding: 6px 14px;
+    border-radius: 999px;
+    border: 1px solid #1e2540;
+  }
+  .legend-dot { width: 10px; height: 10px; border-radius: 50%; }
+
+  .diagram-wrap {
+    background: #131620;
+    border: 1px solid #1e2540;
+    border-radius: 20px;
+    padding: 28px;
+    overflow-x: auto;
+    box-shadow: 0 0 80px rgba(56,189,248,0.06), 0 20px 60px rgba(0,0,0,0.4);
+  }
+
+  .mermaid svg { width: 100% !important; height: auto !important; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>Activity Flow Diagram</h1>
+  <p>Campus Food Delivery Application &mdash; Full User Journey Across All Roles</p>
+</div>
+
+<div class="legend">
+  <div class="legend-item"><div class="legend-dot" style="background:#38bdf8"></div>Student</div>
+  <div class="legend-item"><div class="legend-dot" style="background:#34d399"></div>Vendor</div>
+  <div class="legend-item"><div class="legend-dot" style="background:#f59e0b"></div>Delivery Agent</div>
+  <div class="legend-item"><div class="legend-dot" style="background:#a78bfa"></div>Admin</div>
+  <div class="legend-item"><div class="legend-dot" style="background:#475569"></div>System / Backend</div>
+</div>
+
+<div class="diagram-wrap">
+<div class="mermaid">
+%%{init: {
+  "theme": "dark",
+  "themeVariables": {
+    "background": "#131620",
+    "primaryColor": "#1e2540",
+    "primaryTextColor": "#e2e8f0",
+    "primaryBorderColor": "#334155",
+    "lineColor": "#475569",
+    "secondaryColor": "#1e293b",
+    "tertiaryColor": "#0f172a",
+    "edgeLabelBackground": "#1e293b",
+    "fontFamily": "Inter, sans-serif",
+    "fontSize": "13px"
+  }
+}}%%
+flowchart LR
+
+%% ──────────────────── STYLES ────────────────────
+classDef student    fill:#0c4a6e,stroke:#38bdf8,color:#bae6fd,rx:8
+classDef vendor     fill:#064e3b,stroke:#34d399,color:#a7f3d0,rx:8
+classDef agent      fill:#451a03,stroke:#f59e0b,color:#fde68a,rx:8
+classDef admin      fill:#2e1065,stroke:#a78bfa,color:#ddd6fe,rx:8
+classDef system     fill:#1e293b,stroke:#475569,color:#94a3b8,rx:8
+classDef decision   fill:#1e2540,stroke:#6366f1,color:#c7d2fe,rx:8
+classDef terminal   fill:#0f172a,stroke:#94a3b8,color:#e2e8f0,rx:999
+
+%% ──────────────────── AUTH ────────────────────
+START([App Opened]):::terminal --> LOGIN[Login or Register]:::system
+LOGIN --> ROLE{Role Check}:::decision
+
+ROLE -->|STUDENT| S1
+ROLE -->|SHOPKEEPER| V1
+ROLE -->|DELIVERY AGENT| A1
+ROLE -->|ADMIN| AD1
+
+%% ──────────────────── STUDENT ────────────────────
+S1[Browse Food Courts]:::student --> S2[Select Shop]:::student
+S2 --> S3[View Menu]:::student
+S3 --> S4[Add Items to Cart]:::student
+S4 --> S5{Cart Ready?}:::decision
+S5 -->|Add More| S3
+S5 -->|Yes| S6[Go to Checkout]:::student
+S6 --> S7[Enter Delivery Address]:::student
+S7 --> S8[Select Payment Method]:::student
+S8 --> S9[Place Order]:::student
+S9 --> SYS1[Order Record Created\nOrder Number Generated]:::system
+SYS1 --> S10[Track Order Status]:::student
+S10 --> S11{Agent Assigned?}:::decision
+S11 -->|Waiting| S10
+S11 -->|Yes| S12[OTP Displayed to Student]:::student
+S12 --> S13[Wait for Delivery]:::student
+S13 --> S14[Share OTP with Agent]:::student
+S14 --> S15[Order Delivered]:::student
+S15 --> S16[Rate and Review Order]:::student
+S16 --> END_S([Done]):::terminal
+
+%% ──────────────────── VENDOR ────────────────────
+V1[Open Vendor Dashboard]:::vendor --> V2[View Pending Orders]:::vendor
+V2 --> V3{New Order?}:::decision
+V3 -->|No| V2
+V3 -->|Yes| V4{Accept or Reject?}:::decision
+V4 -->|Reject| V5[Order Cancelled]:::system
+V4 -->|Accept| V6[Order Accepted]:::vendor
+V6 --> V7[Prepare Food]:::vendor
+V7 --> V8[Mark Order Ready]:::vendor
+V8 --> SYS2[Notify Student\nUpdate Order Status]:::system
+SYS2 --> V9[Wait for Agent Pickup]:::vendor
+V1 --> V10[Manage Menu Items]:::vendor
+V10 --> V11[Toggle Availability\nAdd or Edit Items]:::vendor
+V1 --> V12[View Sales Summary]:::vendor
+
+%% ──────────────────── AGENT ────────────────────
+A1[Agent Dashboard]:::agent --> A2[Set Status Available]:::agent
+A2 --> A3[Browse Available Orders]:::agent
+A3 --> A4{Order Found?}:::decision
+A4 -->|No| A3
+A4 -->|Yes| A5[Accept Order]:::agent
+A5 --> SYS3[Assignment Created\n6-digit OTP Generated\nStudent Notified]:::system
+SYS3 --> A6{Order Status READY?}:::decision
+A6 -->|No - Wait| A6
+A6 -->|Yes| A7[Navigate to Shop]:::agent
+A7 --> A8[Confirm Pickup]:::agent
+A8 --> A9[Start Delivery Route]:::agent
+A9 --> A10[Navigate to Student]:::agent
+A10 --> A11[Collect OTP from Student]:::agent
+A11 --> A12{OTP Correct?}:::decision
+A12 -->|Wrong| A11
+A12 -->|Correct| A13[Order Delivered]:::agent
+A13 --> SYS4[Earnings Recorded\nAgent Status Reset]:::system
+SYS4 --> A2
+
+%% ──────────────────── ADMIN ────────────────────
+AD1[Admin Dashboard]:::admin --> AD2[Manage Users and Roles]:::admin
+AD1 --> AD3[Manage Shops and Food Courts]:::admin
+AD1 --> AD4[View and Monitor All Orders]:::admin
+AD1 --> AD5[Assign Delivery Agents Manually]:::admin
+AD1 --> AD6[View Platform Analytics]:::admin
+</div>
+</div>
+
+<script>mermaid.initialize({ startOnLoad: true, flowchart: { htmlLabels: true, curve: 'basis' } });</script>
+</body>
+</html>

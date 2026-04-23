@@ -25,6 +25,7 @@ const useAuthStore = create(
             isAdmin: () => get().user?.role === 'ADMIN',
             isStudent: () => get().user?.role === 'STUDENT',
             isDeliveryAgent: () => get().user?.role === 'DELIVERY_AGENT',
+            isVendor: () => get().user?.role === 'SHOPKEEPER',
             getFullName: () => {
                 const u = get().user
                 if (!u) return ''

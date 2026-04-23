@@ -16,7 +16,7 @@ def populate():
     print("Starting population script...")
     CustomUser = get_user_model()
 
-    print("Creating user credentials...")
+    print("Creating admin, student, and agent credentials...")
     admin_user, created = CustomUser.objects.get_or_create(username='admin', defaults={'email': 'admin@demo.com', 'role': 'ADMIN'})
     if created: admin_user.set_password('admin123'); admin_user.is_staff=True; admin_user.is_superuser=True; admin_user.save()
 
@@ -25,13 +25,6 @@ def populate():
 
     agent_user, created = CustomUser.objects.get_or_create(username='agent', defaults={'email': 'agent@demo.com', 'role': 'DELIVERY_AGENT'})
     if created: agent_user.set_password('agent123'); agent_user.save()
-
-    vendor_user, created = CustomUser.objects.get_or_create(username='vendor', defaults={'email': 'vendor@demo.com', 'role': 'SHOPKEEPER', 'first_name': 'Demo', 'last_name': 'Vendor'})
-    if created: vendor_user.set_password('vendor123'); vendor_user.save()
-
-    # If already existed, fetch vendor
-    if not created:
-        vendor_user = CustomUser.objects.get(username='vendor')
 
     # 1. Create Food Courts
     food_courts_data = [
@@ -71,6 +64,18 @@ def populate():
     shops = []
     for i, s_data in enumerate(shops_data):
         fc = food_courts[i % len(food_courts)]
+        
+        # Create a unique vendor for this specific shop
+        vendor_username = f"vendor_{i+1}"
+        vendor_email = f"vendor{i+1}@demo.com"
+        vendor_user, v_created = CustomUser.objects.get_or_create(
+            username=vendor_username, 
+            defaults={'email': vendor_email, 'role': 'SHOPKEEPER', 'first_name': f'Owner', 'last_name': f'{i+1}'}
+        )
+        if v_created: 
+            vendor_user.set_password('vendor123')
+            vendor_user.save()
+
         shop, created = Shop.objects.get_or_create(
             name=s_data["name"],
             foodcourt=fc,

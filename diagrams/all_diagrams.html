@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Campus Food Delivery — All Diagrams</title>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap');
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: #0d0f1a;
+    color: #e2e8f0;
+    font-family: 'Inter', sans-serif;
+    padding: 40px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 60px;
+  }
+
+  .section {
+    width: 100%;
+    max-width: 1200px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .header {
+    text-align: center;
+    margin-bottom: 24px;
+  }
+  .header h2 {
+    font-size: 2rem;
+    font-weight: 800;
+    letter-spacing: -0.5px;
+  }
+  .h-class { background: linear-gradient(135deg, #6366f1, #38bdf8, #34d399); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+  .h-activity { background: linear-gradient(135deg, #38bdf8, #818cf8, #f472b6); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+  .h-state { background: linear-gradient(135deg, #f59e0b, #ef4444, #8b5cf6); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+
+  .diagram-wrap {
+    background: #131620;
+    border: 1px solid #1e2540;
+    border-radius: 20px;
+    padding: 40px;
+    width: 100%;
+    overflow-x: auto;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.4);
+    display: flex;
+    justify-content: center;
+  }
+
+  .mermaid svg { width: 100% !important; max-width: 100% !important; height: auto !important; }
+  
+  .legend {
+    display: flex; gap: 16px; justify-content: center; margin-bottom: 24px; flex-wrap: wrap;
+  }
+  .legend-item {
+    display: flex; align-items: center; gap: 8px; font-size: 0.78rem; font-weight: 600; color: #94a3b8;
+    padding: 4px 12px; border-radius: 999px; border: 1px solid #1e2540;
+  }
+  .legend-dot { width: 10px; height: 10px; border-radius: 50%; }
+
+  h1.main-title {
+    font-size: 2.5rem;
+    font-weight: 800;
+    color: #fff;
+    margin-bottom: -20px;
+    text-align: center;
+  }
+</style>
+</head>
+<body>
+
+<h1 class="main-title">Campus Food Delivery System Architecture</h1>
+
+<!-- CLASS DIAGRAM -->
+<div class="section">
+  <div class="header">
+    <h2 class="h-class">1. Class Diagram</h2>
+  </div>
+  <div class="diagram-wrap">
+    <div class="mermaid">
+      %%{init: { "theme": "dark", "themeVariables": { "background": "#131620", "primaryColor": "#1e2540", "primaryTextColor": "#e2e8f0", "primaryBorderColor": "#334155", "lineColor": "#475569", "secondaryColor": "#1e293b", "tertiaryColor": "#0f172a", "classText": "#e2e8f0", "edgeLabelBackground": "#1e2540", "fontFamily": "Inter, sans-serif", "fontSize": "13px" } }}%%
+      classDiagram
+        direction LR
+        class CustomUser {
+          +id : int
+          +username : str
+          +role : ADMIN|STUDENT|SHOPKEEPER|DELIVERY_AGENT
+        }
+        class Notification {
+          +id : int
+          +title : str
+        }
+        class Favourite {
+          +id : int
+        }
+        class FoodCourt {
+          +id : int
+          +name : str
+        }
+        class Shop {
+          +id : int
+          +name : str
+          +is_manually_closed : bool
+        }
+        class MenuItem {
+          +id : int
+          +name : str
+          +price : Decimal
+        }
+        class Review {
+          +id : int
+          +rating : int
+        }
+        class Order {
+          +id : int
+          +status : PLACED|ACCEPTED|READY|DELIVERED
+          +total_price : Decimal
+        }
+        class OrderItem {
+          +id : int
+          +quantity : int
+        }
+        class DeliveryAgent {
+          +id : int
+          +status : available|busy
+        }
+        class AgentOrderAssignment {
+          +id : int
+          +status : accepted|delivered
+          +customer_otp : str
+        }
+        class AgentEarnings {
+          +id : int
+          +total_amount : Decimal
+        }
+        CustomUser "1" --> "0..*" Notification
+        CustomUser "1" --> "0..*" Favourite
+        CustomUser "1" --> "0..*" Shop
+        CustomUser "1" --> "0..*" Order
+        CustomUser "1" --> "0..*" Review
+        CustomUser "1" --o "0..1" DeliveryAgent
+        FoodCourt "1" --> "0..*" Shop
+        FoodCourt "1" --> "0..*" MenuItem
+        Favourite "0..*" --> "0..1" Shop
+        Shop "1" --> "0..*" MenuItem
+        Shop "1" --> "0..*" Order
+        Shop "1" --> "0..*" Review
+        MenuItem "0..1" --> "0..*" Review
+        MenuItem "1" --> "0..*" OrderItem
+        Review "0..1" --> "0..1" Order
+        Order "1" *-- "1..*" OrderItem
+        Order "1" --o "0..1" AgentOrderAssignment
+        DeliveryAgent "1" --> "0..*" AgentOrderAssignment
+        AgentOrderAssignment "1" --> "0..*" AgentEarnings
+    </div>
+  </div>
+</div>
+
+<!-- ACTIVITY FLOW -->
+<div class="section">
+  <div class="header">
+    <h2 class="h-activity">2. Activity Flow Diagram</h2>
+  </div>
+  <div class="legend">
+    <div class="legend-item"><div class="legend-dot" style="background:#38bdf8"></div>Student</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#34d399"></div>Vendor</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#f59e0b"></div>Delivery Agent</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#475569"></div>System</div>
+  </div>
+  <div class="diagram-wrap">
+    <div class="mermaid">
+      %%{init: {"theme": "dark", "themeVariables": { "background": "#131620", "primaryTextColor": "#e2e8f0", "lineColor": "#475569", "fontFamily": "Inter, sans-serif" } }}%%
+      flowchart LR
+        classDef student fill:#0c4a6e,stroke:#38bdf8,color:#bae6fd,rx:8
+        classDef vendor fill:#064e3b,stroke:#34d399,color:#a7f3d0,rx:8
+        classDef agent fill:#451a03,stroke:#f59e0b,color:#fde68a,rx:8
+        classDef system fill:#1e293b,stroke:#475569,color:#94a3b8,rx:8
+
+        S1[Place Order]:::student --> SYS1[Order Created]:::system
+        SYS1 --> V1[Accept Order]:::vendor
+        V1 --> V2[Mark Ready]:::vendor
+        V2 --> SYS2[Notify Student]:::system
+        
+        A1[Accept Assignment]:::agent --> SYS3[Generate OTP]:::system
+        SYS3 --> A2[Navigate to Shop]:::agent
+        A2 --> A3[Pickup Order]:::agent
+        A3 --> A4[Deliver and Verify OTP]:::agent
+        A4 --> SYS4[Mark Delivered]:::system
+        SYS4 --> S2[Rate and Review]:::student
+    </div>
+  </div>
+</div>
+
+<!-- STATE MACHINE -->
+<div class="section">
+  <div class="header">
+    <h2 class="h-state">3. Order State Machine</h2>
+  </div>
+  <div class="diagram-wrap">
+    <div class="mermaid">
+      %%{init: { "theme": "dark", "themeVariables": { "background": "#131620", "primaryColor": "#1e2540", "primaryBorderColor": "#334155", "lineColor": "#475569", "fontFamily": "Inter, sans-serif" } }}%%
+      stateDiagram-v2
+          direction LR
+          [*] --> PLACED : Student places order
+          PLACED --> ACCEPTED : Vendor accepts
+          PLACED --> CANCELLED : Cancelled
+          ACCEPTED --> PREPARING : Vendor starts cooking
+          PREPARING --> READY : Vendor marks ready
+          READY --> PICKED : Agent confirms pickup
+          PICKED --> OUT_FOR_DELIVERY : Agent route
+          OUT_FOR_DELIVERY --> DELIVERED : OTP verified
+          DELIVERED --> [*]
+          CANCELLED --> [*]
+    </div>
+  </div>
+</div>
+
+<script>mermaid.initialize({ startOnLoad: true });</script>
+</body>
+</html>

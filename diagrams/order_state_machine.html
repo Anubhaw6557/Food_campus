@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Order State Machine — Campus Food Delivery</title>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap');
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: #0d0f1a;
+    color: #e2e8f0;
+    font-family: 'Inter', sans-serif;
+    min-height: 100vh;
+    padding: 32px 40px 48px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .header { text-align: center; margin-bottom: 32px; }
+  .header h1 {
+    font-size: 2rem;
+    font-weight: 800;
+    background: linear-gradient(135deg, #f59e0b, #ef4444, #8b5cf6);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    letter-spacing: -0.5px;
+  }
+  .header p {
+    margin-top: 6px;
+    color: #64748b;
+    font-size: 0.875rem;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+
+  .diagram-wrap {
+    background: #131620;
+    border: 1px solid #1e2540;
+    border-radius: 20px;
+    padding: 40px;
+    width: 100%;
+    max-width: 1000px;
+    box-shadow: 0 0 80px rgba(245,158,11,0.06), 0 20px 60px rgba(0,0,0,0.4);
+    display: flex;
+    justify-content: center;
+    overflow-x: auto;
+  }
+
+  .mermaid { width: 100%; display: flex; justify-content: center; }
+  .mermaid svg { max-width: 100% !important; height: auto !important; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>Order Status State Machine</h1>
+  <p>Campus Food Delivery Application &mdash; Complete Order Lifecycle</p>
+</div>
+
+<div class="diagram-wrap">
+<div class="mermaid">
+%%{init: {
+  "theme": "dark",
+  "themeVariables": {
+    "background": "#131620",
+    "primaryColor": "#1e2540",
+    "primaryTextColor": "#e2e8f0",
+    "primaryBorderColor": "#334155",
+    "lineColor": "#475569",
+    "secondaryColor": "#1e293b",
+    "tertiaryColor": "#0f172a",
+    "fontFamily": "Inter, sans-serif",
+    "fontSize": "14px",
+    "edgeLabelBackground": "#1e293b"
+  }
+}}%%
+stateDiagram-v2
+    direction LR
+
+    [*] --> PLACED : Student places order
+
+    PLACED --> ACCEPTED : Vendor accepts
+    PLACED --> CANCELLED : Vendor rejects / Student cancels
+
+    ACCEPTED --> PREPARING : Vendor starts cooking
+    ACCEPTED --> CANCELLED : Cancelled
+
+    PREPARING --> READY : Vendor marks ready
+
+    READY --> PICKED : Agent confirms pickup
+    PICKED --> OUT_FOR_DELIVERY : Agent starts route
+    OUT_FOR_DELIVERY --> DELIVERED : OTP verified
+
+    DELIVERED --> [*]
+    CANCELLED --> [*]
+
+    note right of READY
+        Agent accepts assignment here.
+        Order stays at READY.
+        OTP is generated and shown to student.
+    end note
+</div>
+</div>
+
+<script>mermaid.initialize({ startOnLoad: true });</script>
+</body>
+</html>

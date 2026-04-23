@@ -63,6 +63,7 @@ export default function Checkout() {
 
     // Local state
     const [step, setStep] = useState(1) // 1: Address, 2: Payment, 3: Review
+    const [orderType, setOrderType] = useState('DELIVERY') // 'DELIVERY' or 'PICKUP'
     const [addressData, setAddressData] = useState(null)
     const [paymentMethod, setPaymentMethod] = useState('UPI')
     const [isSuccess, setIsSuccess] = useState(false)
@@ -100,7 +101,7 @@ export default function Checkout() {
     }, [items, navigate])
 
     const subtotal = getSubtotal()
-    const deliveryFee = subtotal > 200 ? 0 : 40
+    const deliveryFee = orderType === 'PICKUP' ? 0 : (subtotal > 200 ? 0 : 40)
     const tax = subtotal * 0.05
     const total = subtotal + deliveryFee + tax
 
@@ -108,8 +109,8 @@ export default function Checkout() {
     const handleAddressSubmit = (data) => {
         setAddressData({
             ...data,
-            latitude: checkoutLocation.latitude ? parseFloat(Number(checkoutLocation.latitude).toFixed(6)) : null,
-            longitude: checkoutLocation.longitude ? parseFloat(Number(checkoutLocation.longitude).toFixed(6)) : null,
+            latitude: orderType === 'PICKUP' ? null : (checkoutLocation.latitude ? parseFloat(Number(checkoutLocation.latitude).toFixed(6)) : null),
+            longitude: orderType === 'PICKUP' ? null : (checkoutLocation.longitude ? parseFloat(Number(checkoutLocation.longitude).toFixed(6)) : null),
         })
         setStep(2)
         window.scrollTo({ top: 0, behavior: 'smooth' })
@@ -131,13 +132,19 @@ export default function Checkout() {
     const handlePlaceOrder = async () => {
         try {
             // Build complete order payload
+            const deliveryParams = orderType === 'PICKUP' 
+                ? { delivery_address: 'Self Pickup', delivery_latitude: null, delivery_longitude: null }
+                : { 
+                    delivery_address: `${addressData.hostel}, Room ${addressData.room}`,
+                    delivery_latitude: checkoutLocation.latitude ? parseFloat(Number(checkoutLocation.latitude).toFixed(6)) : null,
+                    delivery_longitude: checkoutLocation.longitude ? parseFloat(Number(checkoutLocation.longitude).toFixed(6)) : null,
+                }
+                
             const orderPayload = buildOrderPayload({
-                delivery_address: `${addressData.hostel}, Room ${addressData.room}`,
+                ...deliveryParams,
                 contact_number: addressData.phone,
                 delivery_instructions: addressData.instructions || '',
                 payment_method: paymentMethod === 'COD' ? 'COD' : 'ONLINE',
-                delivery_latitude: checkoutLocation.latitude ? parseFloat(Number(checkoutLocation.latitude).toFixed(6)) : null,
-                delivery_longitude: checkoutLocation.longitude ? parseFloat(Number(checkoutLocation.longitude).toFixed(6)) : null,
             })
 
             const orderRes = await createOrder.mutateAsync(orderPayload)
@@ -269,8 +276,30 @@ export default function Checkout() {
                                         <MapPin className="text-primary w-5 h-5" /> Delivery Details
                                     </h2>
 
+                                    {/* Order Type Toggle */}
+                                    <div className="flex bg-bg-surface p-1 rounded-xl border border-border mb-6">
+                                        <button
+                                            type="button"
+                                            onClick={() => setOrderType('DELIVERY')}
+                                            className={`flex-1 py-2 text-sm font-bold rounded-lg transition-colors ${orderType === 'DELIVERY' ? 'bg-primary text-white shadow-md' : 'text-text-muted hover:text-text-primary'}`}
+                                        >
+                                            Campus Delivery
+                                        </button>
+                                        <button
+                                            type="button"
+                                            onClick={() => {
+                                                setOrderType('PICKUP')
+                                                setValue('hostel', 'Self Pickup')
+                                                setValue('room', 'N/A')
+                                            }}
+                                            className={`flex-1 py-2 text-sm font-bold rounded-lg transition-colors ${orderType === 'PICKUP' ? 'bg-primary text-white shadow-md' : 'text-text-muted hover:text-text-primary'}`}
+                                        >
+                                            Self Pickup
+                                        </button>
+                                    </div>
+
                                     {/* ── Saved Address Quick-Select ── */}
-                                    {savedAddresses.length > 0 && (
+                                    {orderType === 'DELIVERY' && savedAddresses.length > 0 && (
                                         <div className="mb-6">
                                             <p className="text-xs font-bold text-text-muted uppercase tracking-widest mb-3">Saved Addresses</p>
                                             <div className="flex flex-col gap-2">
@@ -339,7 +368,10 @@ export default function Checkout() {
                                                 {errors.phone && <p className="mt-1 text-xs text-danger">{errors.phone.message}</p>}
                                             </div>
 
-                                            {/* Hostel */}
+                                            {/* Conditionally hide Hostel and Room if Pickup */}
+                                            {orderType === 'DELIVERY' && (
+                                                <>
+                                                    {/* Hostel */}
                                             <div className="relative">
                                                 <input
                                                     {...register('hostel')}
@@ -351,17 +383,19 @@ export default function Checkout() {
                                                 {errors.hostel && <p className="mt-1 text-xs text-danger">{errors.hostel.message}</p>}
                                             </div>
 
-                                            {/* Room */}
-                                            <div className="relative">
-                                                <input
-                                                    {...register('room')}
-                                                    placeholder=" "
-                                                    className={`input-field peer pl-10 ${errors.room ? '!border-danger focus:ring-danger/20' : ''}`}
-                                                />
-                                                <label className="input-label">Room Number</label>
-                                                <DoorOpen className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-text-muted" />
-                                                {errors.room && <p className="mt-1 text-xs text-danger">{errors.room.message}</p>}
-                                            </div>
+                                                    {/* Room */}
+                                                    <div className="relative">
+                                                        <input
+                                                            {...register('room')}
+                                                            placeholder=" "
+                                                            className={`input-field peer pl-10 ${errors.room ? '!border-danger focus:ring-danger/20' : ''}`}
+                                                        />
+                                                        <label className="input-label">Room Number</label>
+                                                        <DoorOpen className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-text-muted" />
+                                                        {errors.room && <p className="mt-1 text-xs text-danger">{errors.room.message}</p>}
+                                                    </div>
+                                                </>
+                                            )}
                                         </div>
 
                                         <div className="relative mt-2">
@@ -374,8 +408,9 @@ export default function Checkout() {
                                         </div>
 
                                         {/* ── Location Picker ── */}
-                                        <div className="mt-4">
-                                            <div className="flex items-center justify-between mb-2">
+                                        {orderType === 'DELIVERY' && (
+                                            <div className="mt-4">
+                                                <div className="flex items-center justify-between mb-2">
                                                 <label className="text-[11px] font-bold text-text-muted uppercase tracking-widest">
                                                     📍 Pin Your Delivery Location
                                                 </label>
@@ -441,8 +476,9 @@ export default function Checkout() {
                                                 <p className="text-[11px] text-text-muted mt-1.5">
                                                     Tap the map or use the button to pin your delivery spot
                                                 </p>
-                                            )}
-                                        </div>
+                                                )}
+                                            </div>
+                                        )}
 
                                         <div className="pt-6">
                                             <button
@@ -533,7 +569,9 @@ export default function Checkout() {
                                             <div>
                                                 <p className="text-xs text-text-muted uppercase tracking-wider font-bold mb-1">Delivering To</p>
                                                 <p className="font-semibold">{addressData?.fullName} ({addressData?.phone})</p>
-                                                <p className="text-sm text-text-secondary mt-0.5">{addressData?.hostel}, Room {addressData?.room}</p>
+                                                <p className="text-sm text-text-secondary mt-0.5">
+                                                    {orderType === 'PICKUP' ? '🏃 Self Pickup' : `${addressData?.hostel}, Room ${addressData?.room}`}
+                                                </p>
                                             </div>
                                             <div>
                                                 <p className="text-xs text-text-muted uppercase tracking-wider font-bold mb-1">Paying Via</p>

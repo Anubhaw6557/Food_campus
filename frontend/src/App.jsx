@@ -31,6 +31,11 @@ const AdminOrders = lazy(() => import('./pages/admin/Orders'))
 const AdminUsers = lazy(() => import('./pages/admin/Users'))
 const AdminDelivery = lazy(() => import('./pages/admin/Delivery'))
 
+// Vendor
+const VendorDashboard = lazy(() => import('./pages/vendor/Dashboard'))
+const VendorMenu = lazy(() => import('./pages/vendor/MenuManagement'))
+const VendorOrders = lazy(() => import('./pages/vendor/Orders'))
+
 // Delivery Agent
 const AgentDashboard = lazy(() => import('./pages/agent/Dashboard'))
 const AgentAssignments = lazy(() => import('./pages/agent/Assignments'))
@@ -70,16 +75,26 @@ function RequireAgent({ children }) {
     return children
 }
 
+function RequireVendor({ children }) {
+    const { isAuthenticated, isVendor } = useAuthStore()
+    const location = useLocation()
+
+    if (!isAuthenticated) return <Navigate to="/login" state={{ from: location }} replace />
+    if (!isVendor()) return <Navigate to="/" replace />
+    return children
+}
+
 /**
  * If the user is already logged in and navigates to /login or /register,
  * redirect them to the appropriate dashboard.
  */
 function RedirectIfAuthenticated({ children }) {
-    const { isAuthenticated, isAdmin, isDeliveryAgent } = useAuthStore()
+    const { isAuthenticated, isAdmin, isDeliveryAgent, isVendor } = useAuthStore()
 
     if (isAuthenticated) {
         if (isAdmin()) return <Navigate to="/admin" replace />
         if (isDeliveryAgent()) return <Navigate to="/agent" replace />
+        if (isVendor()) return <Navigate to="/vendor" replace />
         return <Navigate to="/" replace />
     }
     return children
@@ -238,6 +253,20 @@ export default function App() {
                 <Route
                     path="/admin/delivery"
                     element={<RequireAdmin><PageWrapper><AdminDelivery /></PageWrapper></RequireAdmin>}
+                />
+
+                {/* ── Vendor routes ───────────────────────────────────────────── */}
+                <Route
+                    path="/vendor"
+                    element={<RequireVendor><PageWrapper><VendorDashboard /></PageWrapper></RequireVendor>}
+                />
+                <Route
+                    path="/vendor/menu"
+                    element={<RequireVendor><PageWrapper><VendorMenu /></PageWrapper></RequireVendor>}
+                />
+                <Route
+                    path="/vendor/orders"
+                    element={<RequireVendor><PageWrapper><VendorOrders /></PageWrapper></RequireVendor>}
                 />
 
                 {/* ── Delivery Agent routes ───────────────────────────────────── */}

@@ -1,0 +1,48 @@
+%%{init: {"themeVariables": {"fontSize": "13px"}, 'flowchart': {'nodeSpacing': 30, 'rankSpacing': 30}}}%%
+flowchart TD
+    %% Define Styles
+    classDef student fill:#1e40af,stroke:#60a5fa,color:#fff,stroke-width:2px,rx:8
+    classDef vendor fill:#065f46,stroke:#34d399,color:#fff,stroke-width:2px,rx:8
+    classDef agent fill:#4c1d95,stroke:#a78bfa,color:#fff,stroke-width:2px,rx:8
+
+    %% ─── STUDENT ───
+    subgraph StudentFlow [Student Workflow]
+        direction TB
+        S1[Browse Menu & Cart] --> S2[Checkout & Pay]
+        S2 --> S3[Track Order]
+        S3 --> S4{Agent\nAssigned?}
+        S4 -->|Waiting| S3
+        S4 -->|Yes| S5[View OTP & Wait]
+        S5 --> S6[Provide OTP -> Receive Food]
+        S6 --> S7[Rate Order]
+    end
+
+    %% ─── VENDOR ───
+    subgraph VendorFlow [Vendor Workflow]
+        direction TB
+        V1[Pending Orders] --> V2{Accept?}
+        V2 -->|No| V3[Cancel]
+        V2 -->|Yes| V4[Prepare Food]
+        V4 --> V5[Mark READY]
+        V5 --> V6[Wait for Pickup]
+        
+        V_Menu[Other: Manage Menu] -.-> V1
+    end
+
+    %% ─── AGENT ───
+    subgraph AgentFlow [Delivery Agent Workflow]
+        direction TB
+        A1[Go Online] --> A2[Browse Active Orders]
+        A2 --> A3[Accept Assignment]
+        A3 --> A4{Order\nREADY?}
+        A4 -->|Wait| A4
+        A4 -->|Yes| A5[Navigate & Pickup]
+        A5 --> A6[Verify OTP & Deliver Food]
+        A6 --> A7[Get Paid & Reset]
+        A7 --> A1
+    end
+
+    %% Apply Classes
+    class S1,S2,S3,S4,S5,S6,S7 student;
+    class V1,V2,V3,V4,V5,V6,V_Menu vendor;
+    class A1,A2,A3,A4,A5,A6,A7 agent;

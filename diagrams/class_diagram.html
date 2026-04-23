@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Class Diagram — Campus Food Delivery</title>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap');
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: #0d0f1a;
+    color: #e2e8f0;
+    font-family: 'Inter', sans-serif;
+    min-height: 100vh;
+    padding: 32px 40px 48px;
+  }
+
+  .header {
+    text-align: center;
+    margin-bottom: 36px;
+  }
+  .header h1 {
+    font-size: 2rem;
+    font-weight: 800;
+    background: linear-gradient(135deg, #6366f1, #38bdf8, #34d399);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    letter-spacing: -0.5px;
+  }
+  .header p {
+    margin-top: 6px;
+    color: #64748b;
+    font-size: 0.875rem;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  .legend {
+    display: flex;
+    gap: 24px;
+    justify-content: center;
+    margin-bottom: 32px;
+    flex-wrap: wrap;
+  }
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: #94a3b8;
+  }
+  .legend-dot {
+    width: 12px; height: 12px;
+    border-radius: 3px;
+  }
+
+  .diagram-wrap {
+    background: #131620;
+    border: 1px solid #1e2540;
+    border-radius: 20px;
+    padding: 32px;
+    overflow-x: auto;
+    box-shadow: 0 0 60px rgba(99,102,241,0.08), 0 20px 60px rgba(0,0,0,0.4);
+  }
+
+  .mermaid { min-width: 1100px; }
+
+  /* Mermaid overrides */
+  .mermaid svg { width: 100% !important; height: auto !important; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>Class Diagram</h1>
+  <p>Campus Food Delivery Application &mdash; All 12 Domain Models</p>
+</div>
+
+<div class="legend">
+  <div class="legend-item"><div class="legend-dot" style="background:#6366f1"></div>Accounts</div>
+  <div class="legend-item"><div class="legend-dot" style="background:#38bdf8"></div>Shops</div>
+  <div class="legend-item"><div class="legend-dot" style="background:#34d399"></div>Menu</div>
+  <div class="legend-item"><div class="legend-dot" style="background:#f59e0b"></div>Orders</div>
+  <div class="legend-item"><div class="legend-dot" style="background:#f87171"></div>Delivery</div>
+  <div class="legend-item"><div class="legend-dot" style="background:#a78bfa"></div>OneToOne</div>
+  <div class="legend-item"><div class="legend-dot" style="background:#475569"></div>ForeignKey (1-to-many)</div>
+</div>
+
+<div class="diagram-wrap">
+<div class="mermaid">
+%%{init: {
+  "theme": "dark",
+  "themeVariables": {
+    "background": "#131620",
+    "primaryColor": "#1e2540",
+    "primaryTextColor": "#e2e8f0",
+    "primaryBorderColor": "#334155",
+    "lineColor": "#475569",
+    "secondaryColor": "#1e293b",
+    "tertiaryColor": "#0f172a",
+    "classText": "#e2e8f0",
+    "edgeLabelBackground": "#1e2540",
+    "fontFamily": "Inter, sans-serif",
+    "fontSize": "13px"
+  }
+}}%%
+classDiagram
+  direction LR
+
+  %% ACCOUNTS
+  class CustomUser {
+    +id : int
+    +username : str
+    +email : str
+    +role : ADMIN|STUDENT|SHOPKEEPER|DELIVERY_AGENT
+    +phone_number : str
+    +address : str
+    +is_staff : bool
+    +date_joined : datetime
+  }
+  class Notification {
+    +id : int
+    +title : str
+    +message : str
+    +is_read : bool
+    +created_at : datetime
+  }
+  class Favourite {
+    +id : int
+    +created_at : datetime
+  }
+
+  %% SHOPS
+  class FoodCourt {
+    +id : int
+    +name : str
+    +location : str
+    +description : str
+    +created_at : datetime
+  }
+  class Shop {
+    +id : int
+    +name : str
+    +cuisine : str
+    +latitude : Decimal
+    +longitude : Decimal
+    +opening_time : time
+    +closing_time : time
+    +average_rating : Decimal
+    +total_orders : int
+    +is_manually_closed : bool
+    +is_open() bool
+  }
+
+  %% MENU
+  class MenuItem {
+    +id : int
+    +name : str
+    +category : VEG|NON_VEG|VEGAN|BEVERAGE|DESSERT
+    +price : Decimal
+    +is_available : bool
+    +preparation_time : int
+    +average_rating : Decimal
+  }
+  class Review {
+    +id : int
+    +rating : int
+    +comment : str
+    +created_at : datetime
+  }
+
+  %% ORDERS
+  class Order {
+    +id : int
+    +order_number : str
+    +status : PLACED|ACCEPTED|PREPARING|READY|PICKED|OUT_FOR_DELIVERY|DELIVERED|CANCELLED
+    +total_price : Decimal
+    +delivery_fee : Decimal
+    +payment_method : COD|ONLINE
+    +payment_status : PENDING|PAID|FAILED
+    +delivery_address : str
+    +contact_number : str
+    +delivery_latitude : Decimal
+    +delivery_longitude : Decimal
+    +placed_at : datetime
+    +delivered_at : datetime
+  }
+  class OrderItem {
+    +id : int
+    +quantity : int
+    +price_at_order : Decimal
+    +special_instructions : str
+    +get_subtotal() Decimal
+  }
+
+  %% DELIVERY
+  class DeliveryAgent {
+    +id : int
+    +agent_id : str
+    +vehicle_type : str
+    +status : available|busy|offline
+    +rating : Decimal
+    +total_deliveries : int
+    +current_latitude : Decimal
+    +current_longitude : Decimal
+  }
+  class AgentOrderAssignment {
+    +id : int
+    +status : accepted|picked_up|out_for_delivery|delivered|rejected
+    +customer_otp : str
+    +assigned_at : datetime
+    +picked_up_at : datetime
+    +delivered_at : datetime
+  }
+  class AgentEarnings {
+    +id : int
+    +base_amount : Decimal
+    +bonus_amount : Decimal
+    +total_amount : Decimal
+    +created_at : datetime
+  }
+
+  CustomUser "1" --> "0..*" Notification : receives
+  CustomUser "1" --> "0..*" Favourite : saves
+  CustomUser "1" --> "0..*" Shop : owns
+  CustomUser "1" --> "0..*" Order : places
+  CustomUser "1" --> "0..*" Review : writes
+  CustomUser "1" --o "0..1" DeliveryAgent : profile
+
+  FoodCourt "1" --> "0..*" Shop : contains
+  FoodCourt "1" --> "0..*" MenuItem : groups
+  Favourite "0..*" --> "0..1" Shop : references
+  Favourite "0..*" --> "0..1" FoodCourt : references
+
+  Shop "1" --> "0..*" MenuItem : lists
+  Shop "1" --> "0..*" Order : receives
+  Shop "1" --> "0..*" Review : receives
+  MenuItem "0..1" --> "0..*" Review : linked to
+  MenuItem "1" --> "0..*" OrderItem : in
+  Review "0..1" --> "0..1" Order : for
+
+  Order "1" *-- "1..*" OrderItem : contains
+  Order "1" --o "0..1" AgentOrderAssignment : assigned via
+
+  DeliveryAgent "1" --> "0..*" AgentOrderAssignment : handles
+  AgentOrderAssignment "1" --> "0..*" AgentEarnings : generates
+</div>
+</div>
+
+<script>mermaid.initialize({ startOnLoad: true });</script>
+</body>
+</html>

@@ -113,14 +113,21 @@ def update_assignment_status(request, pk):
     assignment.status = new_status
     
     now = timezone.now()
+    # Statuses that are already past vendor-preparation — do NOT regress these
+    ADVANCED_STATUSES = {'READY', 'PICKED', 'OUT_FOR_DELIVERY', 'DELIVERED'}
+
     if new_status == 'accepted' and not assignment.accepted_at:
         assignment.accepted_at = now
-        assignment.order.status = 'ACCEPTED'
+        # Only move to ACCEPTED if the order hasn't been prepared yet.
+        # If vendor already marked it READY, keep it READY so the agent's
+        # "Confirm Pickup" button immediately appears.
+        if assignment.order.status not in ADVANCED_STATUSES:
+            assignment.order.status = 'ACCEPTED'
         # Make sure agent is marked busy
         if assignment.agent and assignment.agent.status != 'busy':
             assignment.agent.status = 'busy'
             assignment.agent.save(update_fields=['status'])
-            
+
         # Create Notification
         Notification.objects.create(
             user=assignment.order.user,
@@ -383,29 +390,30 @@ def update_assignment_live_location(request, pk):
 @api_view(['GET'])
 @permission_classes([IsAuthenticated])
 def get_available_orders(request):
-    """GET /api/delivery/available-orders/ — returns all PLACED orders for broadcast"""
+    """GET /api/delivery/available-orders/ — returns all PLACED or READY orders for broadcast"""
     # Only authenticated agents should hit this
     try:
         agent = DeliveryAgent.objects.get(user=request.user)
     except DeliveryAgent.DoesNotExist:
         return Response({"error": "No agent profile found for this user"}, status=status.HTTP_404_NOT_FOUND)
 
-    # We need to construct a response that visually matches AgentOrderAssignment structure expected by frontend PendingOrderCard
-    # because the frontend expects an 'assignment' to contain an 'order'.
-    # For broadcasting unassigned orders, we will mock the assignment structure holding the real order.
-    
-    placed_orders = Order.objects.prefetch_related('items', 'items__menu_item').select_related('shop', 'user').filter(status='PLACED').order_by('created_at')
+    # Include PLACED (just ordered) and READY (vendor prepared, awaiting pickup)
+    # Exclude Self-Pickup orders
+    available_orders = Order.objects.prefetch_related('items', 'items__menu_item').select_related('shop', 'user').filter(
+        status__in=['PLACED', 'READY']
+    ).exclude(
+        delivery_address='Self Pickup'
+    ).order_by('created_at')
     
     from orders.serializers import OrderSerializer
-    serialized_orders = OrderSerializer(placed_orders, many=True).data
+    serialized_orders = OrderSerializer(available_orders, many=True).data
     
-    # Wrap in mock assignment structure
     mocked_assignments = []
     for o_data in serialized_orders:
         mocked_assignments.append({
-            "id": f"new_{o_data['id']}", # A temporary ID the frontend can use for keys/actions
+            "id": f"new_{o_data['id']}",
             "order": o_data,
-            "status": "pending_broadcast" # Any unassigned state label
+            "status": "pending_broadcast"
         })
         
     return Response(mocked_assignments)
@@ -422,8 +430,11 @@ def accept_available_order(request, order_id):
     order = get_object_or_404(Order, id=order_id)
 
     # Verify if it was already snagged
-    if order.status != 'PLACED':
+    if order.status not in ['PLACED', 'READY']:
         return Response({"error": f"Order is no longer available (Current status: {order.status})"}, status=status.HTTP_400_BAD_REQUEST)
+    
+    if order.delivery_address == 'Self Pickup':
+        return Response({"error": "This is a self-pickup order"}, status=status.HTTP_400_BAD_REQUEST)
         
     # Accept logic
     otp = str(random.randint(100000, 999999))
@@ -437,7 +448,12 @@ def accept_available_order(request, order_id):
     )
     
     order.delivery_agent = agent.user
-    order.status = 'ACCEPTED'
+    # If the vendor already prepared the order (READY), keep it READY so the
+    # agent can immediately see the "Confirm Pickup" button.
+    # Only move to ACCEPTED if the order is still in its initial PLACED state.
+    if order.status == 'PLACED':
+        order.status = 'ACCEPTED'
+    # If order.status is already READY (or beyond), leave it untouched.
     order.save(update_fields=['delivery_agent', 'status'])
     
     agent.status = 'busy'

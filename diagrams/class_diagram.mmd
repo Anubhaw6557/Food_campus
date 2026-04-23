@@ -1,0 +1,64 @@
+%%{init: {"themeVariables": {"fontSize": "12px"}}}%%
+classDiagram
+    direction LR
+
+    class CustomUser {
+        +username : str
+        +role : ADMIN|STUDENT|SHOP|AGENT
+        +phone_number : str
+    }
+
+    class FoodCourt {
+        +name : str
+    }
+
+    class Shop {
+        +name : str
+        +cuisine : str
+        +average_rating : Decimal
+        +is_manually_closed : bool
+    }
+
+    class MenuItem {
+        +name : str
+        +price : Decimal
+        +is_available : bool
+        +preparation_time : int
+    }
+
+    class Order {
+        +order_number : str
+        +status : PLACED|PREPARING|READY|DELIVERED
+        +total_price : Decimal
+        +payment_method : str
+    }
+
+    class OrderItem {
+        +quantity : int
+        +special_instructions : str
+    }
+
+    class DeliveryAgent {
+        +agent_id : str
+        +status : available|busy|offline
+        +rating : Decimal
+    }
+
+    class AgentOrderAssignment {
+        +status : accepted|delivered
+        +customer_otp : str
+    }
+
+    %% Relationships
+    CustomUser "1" --> "0..*" Shop : owns
+    CustomUser "1" --> "0..*" Order : places
+    CustomUser "1" --o "0..1" DeliveryAgent : profile
+    
+    FoodCourt "1" --> "0..*" Shop : contains
+    Shop "1" --> "0..*" MenuItem : menu
+    
+    Order "1" *-- "1..*" OrderItem : items
+    MenuItem "1" --> "0..*" OrderItem : details
+    
+    Order "1" --o "0..1" AgentOrderAssignment : assigned mapping
+    DeliveryAgent "1" --> "0..*" AgentOrderAssignment : handles

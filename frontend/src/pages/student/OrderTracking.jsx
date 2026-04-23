@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useParams, Link, useNavigate } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
-    ArrowLeft, Clock, HelpCircle, XCircle, Store, RotateCcw, MapPin, CheckCircle2, AlertTriangle
+    ArrowLeft, Clock, HelpCircle, XCircle, Store, RotateCcw, MapPin, CheckCircle2, AlertTriangle, Star
 } from 'lucide-react'
 import LiveMap from '../../components/common/LiveMap'
 import StatusTimeline from '../../components/common/StatusTimeline'
@@ -10,6 +10,7 @@ import AgentCard from '../../components/common/AgentCard'
 import { useOrder } from '../../hooks/useOrders'
 import { useTracking } from '../../hooks/useTracking'
 import { useCancelOrder } from '../../hooks/useOrderTracking'
+import { useCreateReview } from '../../hooks/useReviews'
 
 export default function OrderTracking() {
     const { orderId } = useParams()
@@ -22,7 +23,12 @@ export default function OrderTracking() {
     const { data: trackingHistory, isLoading: isTrackLoading } = useTracking(orderId, order?.status)
 
     const cancelOrder = useCancelOrder()
+    const { mutate: submitReview, isPending: isReviewing } = useCreateReview()
     const [showCancelModal, setShowCancelModal] = useState(false)
+    const [rating, setRating] = useState(5)
+    const [reviewComment, setReviewComment] = useState('')
+    const [reviewDone, setReviewDone] = useState(false)
+    const [hoveredStar, setHoveredStar] = useState(0)
 
     const handleConfirmCancel = () => {
         cancelOrder.mutate(orderId, {
@@ -92,11 +98,16 @@ export default function OrderTracking() {
                             <p className="text-sm font-semibold flex items-center gap-1.5 text-text-primary">
                                 <Clock className="w-4 h-4 text-warning" /> ETA: {order.delivery_time || '25-35 mins'}
                             </p>
-                            {/* OTP Display Block */}
-                            {isActive && (order.status === 'OUT_FOR_DELIVERY' || order.status === 'out_for_delivery') && order.assignment?.customer_otp && (
-                                <div className="mt-4 p-3 bg-primary/10 border border-primary/20 rounded-xl inline-flex flex-col">
-                                    <span className="text-xs text-primary-light font-bold uppercase tracking-wider mb-1">Delivery PIN</span>
-                                    <span className="font-mono text-2xl font-bold text-primary tracking-[0.2em]">{order.assignment.customer_otp}</span>
+                            {/* OTP Display Block — shown as soon as agent is assigned */}
+                            {isActive && order.assignment?.customer_otp && (
+                                <div className="mt-4 p-4 bg-primary/10 border border-primary/30 rounded-xl flex flex-col gap-1 shadow-glow-sm animate-pulse-slow">
+                                    <span className="text-xs text-primary-light font-bold uppercase tracking-wider flex items-center gap-1.5">
+                                        🔐 Your Delivery PIN — Share with agent on arrival
+                                    </span>
+                                    <span className="font-mono text-4xl font-bold text-primary tracking-[0.25em] mt-1">
+                                        {order.assignment.customer_otp}
+                                    </span>
+                                    <span className="text-xs text-text-muted mt-1">The delivery agent will ask for this code to complete your order.</span>
                                 </div>
                             )}
                         </div>
@@ -151,6 +162,76 @@ export default function OrderTracking() {
                         </div>
                     </div>
 
+                    {/* ── Post-Delivery Feedback Card ── */}
+                    {order.status === 'DELIVERED' && (
+                        <motion.div
+                            initial={{ opacity: 0, y: 16 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            className="glass-card border border-success/30 bg-success/5 p-6"
+                        >
+                            {reviewDone ? (
+                                <div className="text-center py-4">
+                                    <CheckCircle2 className="w-12 h-12 text-success mx-auto mb-3" />
+                                    <p className="font-bold text-lg">Thanks for your feedback!</p>
+                                    <p className="text-text-secondary text-sm mt-1">Your review helps others make better choices.</p>
+                                </div>
+                            ) : (
+                                <>
+                                    <h3 className="font-display font-bold text-lg mb-1">Rate Your Experience</h3>
+                                    <p className="text-text-secondary text-sm mb-4">How was your order from <span className="text-text-primary font-semibold">{order.shop_name || 'the shop'}</span>?</p>
+
+                                    {/* Star Rating */}
+                                    <div className="flex gap-1 mb-4">
+                                        {[1, 2, 3, 4, 5].map(star => (
+                                            <button
+                                                key={star}
+                                                type="button"
+                                                onClick={() => setRating(star)}
+                                                onMouseEnter={() => setHoveredStar(star)}
+                                                onMouseLeave={() => setHoveredStar(0)}
+                                                className="transition-transform hover:scale-110"
+                                            >
+                                                <Star
+                                                    className={`w-9 h-9 transition-colors ${
+                                                        (hoveredStar || rating) >= star
+                                                            ? 'fill-warning text-warning'
+                                                            : 'text-text-muted'
+                                                    }`}
+                                                />
+                                            </button>
+                                        ))}
+                                        <span className="ml-2 text-sm font-bold text-text-secondary self-center">
+                                            {['', 'Poor', 'Fair', 'Good', 'Great', 'Excellent'][hoveredStar || rating]}
+                                        </span>
+                                    </div>
+
+                                    {/* Comment */}
+                                    <textarea
+                                        value={reviewComment}
+                                        onChange={e => setReviewComment(e.target.value)}
+                                        placeholder="Tell us what you loved (or didn't)…"
+                                        className="input-field w-full h-20 resize-none mb-4 text-sm"
+                                    />
+
+                                    <button
+                                        disabled={isReviewing}
+                                        onClick={() => {
+                                            if (!order.shop) return
+                                            submitReview(
+                                                { shop_id: order.shop, rating, comment: reviewComment },
+                                                { onSuccess: () => setReviewDone(true) }
+                                            )
+                                        }}
+                                        className="btn-primary w-full shadow-glow flex items-center justify-center gap-2"
+                                    >
+                                        <Star className="w-4 h-4" />
+                                        {isReviewing ? 'Submitting…' : 'Submit Review'}
+                                    </button>
+                                </>
+                            )}
+                        </motion.div>
+                    )}
+
                     {/* Actions */}
                     <div className="flex flex-col sm:flex-row gap-4">
                         {isActive && order.status !== 'OUT_FOR_DELIVERY' && (
@@ -164,7 +245,7 @@ export default function OrderTracking() {
                         )}
                         {order.status === 'DELIVERED' && (
                             <button
-                                className="btn-primary flex-1 shadow-glow"
+                                className="btn-ghost flex-1"
                                 onClick={() => alert("Reorder mocked!")}
                             >
                                 <RotateCcw className="w-4 h-4 mr-2" /> Reorder Again

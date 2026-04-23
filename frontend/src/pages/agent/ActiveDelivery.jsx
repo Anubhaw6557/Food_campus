@@ -252,19 +252,26 @@ export default function ActiveDelivery() {
                         </button>
                     </div>
 
-                    {/* Status Flow Buttons */}
-                    {(assignment.status === 'ACCEPTED' || assignment.status === 'accepted') && (
-                        <button onClick={() => handleUpdateStatus('preparing')} className="btn-primary w-full py-4 text-lg bg-indigo-500 border-indigo-500 text-white font-bold tracking-wide shadow-glow-sm">
-                            Mark as Preparing
+                    {/* Status Flow Buttons - uses BOTH assignment status and order status */}
+
+                    {/* Agent accepted but vendor still cooking → show waiting */}
+                    {(assignment.status === 'accepted' || assignment.status === 'ACCEPTED') &&
+                     (order?.status === 'PLACED' || order?.status === 'ACCEPTED' || order?.status === 'PREPARING') && (
+                        <div className="bg-info/10 border border-info/20 text-info font-medium p-4 rounded-xl text-center text-sm">
+                            <Clock className="w-5 h-5 mx-auto mb-2 opacity-80" />
+                            Waiting for the vendor to prepare the order...
+                        </div>
+                    )}
+
+                    {/* Agent accepted AND order is READY → allow pickup */}
+                    {(assignment.status === 'accepted' || assignment.status === 'ACCEPTED') &&
+                     (order?.status === 'READY' || order?.status === 'READY_FOR_PICKUP') && (
+                        <button onClick={() => handleUpdateStatus('picked_up')} className="btn-primary w-full py-4 text-lg bg-teal-500 border-teal-500 text-white font-bold tracking-wide shadow-glow-sm">
+                            ✅ Order is Ready — Confirm Pickup
                         </button>
                     )}
 
-                    {(assignment.status === 'PREPARING' || assignment.status === 'preparing') && (
-                        <button onClick={() => handleUpdateStatus('ready_for_pickup')} className="btn-primary w-full py-4 text-lg bg-indigo-500 border-indigo-500 text-white font-bold tracking-wide shadow-glow-sm">
-                            Mark as Ready for Pickup
-                        </button>
-                    )}
-
+                    {/* Assignment explicitly marked ready_for_pickup */}
                     {(assignment.status === 'READY_FOR_PICKUP' || assignment.status === 'ready_for_pickup' || assignment.status === 'READY' || assignment.status === 'ready') && (
                         <button onClick={() => handleUpdateStatus('picked_up')} className="btn-primary w-full py-4 text-lg bg-teal-500 border-teal-500 text-white font-bold tracking-wide shadow-glow-sm">
                             Confirm Pickup

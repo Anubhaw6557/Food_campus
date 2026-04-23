@@ -31,7 +31,7 @@ function useDeleteMenuItem() {
   const qc = useQueryClient()
   return useMutation({
     mutationFn: (id) => api.delete(`/menu/${id}/`),
-    onSuccess: () => { qc.invalidateQueries(['admin', 'menu']); toast.success('Deleted') },
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ['admin', 'menu'] }); toast.success('Deleted') },
     onError: () => toast.error('Delete failed')
   })
 }
@@ -40,7 +40,7 @@ function useCreateMenuItem() {
   const qc = useQueryClient()
   return useMutation({
     mutationFn: (data) => api.post('/menu/', data),
-    onSuccess: () => { qc.invalidateQueries(['admin', 'menu']); toast.success('Created!') },
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ['admin', 'menu'] }); toast.success('Created!') },
     onError: () => toast.error('Create failed')
   })
 }
@@ -49,7 +49,7 @@ function useUpdateMenuItem() {
   const qc = useQueryClient()
   return useMutation({
     mutationFn: ({ id, data }) => api.patch(`/menu/${id}/`, data),
-    onSuccess: () => { qc.invalidateQueries(['admin', 'menu']); toast.success('Updated!') },
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ['admin', 'menu'] }); toast.success('Updated!') },
     onError: () => toast.error('Update failed')
   })
 }
