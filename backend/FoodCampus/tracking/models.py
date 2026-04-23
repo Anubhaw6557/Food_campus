@@ -3,6 +3,7 @@ from django.conf import settings
 from django.utils import timezone
 
 
+
 class DeliveryTracking(models.Model):
     """
     Stores live location updates of delivery agent
